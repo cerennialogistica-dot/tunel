@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Produção | Cerênnia</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<style>
+:root{
+  --verde:#12a79d;
+  --verde-escuro:#07867f;
+  --verde-claro:#e9f8f6;
+  --dourado:#ad8b43;
+  --dourado-claro:#f7f1e3;
+  --texto:#24323d;
+  --muted:#687783;
+  --fundo:#f4f7f8;
+  --borda:#d8e1e4;
+  --branco:#ffffff;
+  --azul:#258ad8;
+  --sucesso:#34a853;
+  --perigo:#d94343;
+  --sombra:0 7px 24px rgba(25,55,65,.10);
+}
+*{box-sizing:border-box}
+html{font-size:16px}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--fundo);color:var(--texto)}
+button,input{font:inherit}
+.topbar{
+  position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);
+  border-bottom:3px solid var(--dourado);box-shadow:0 2px 12px rgba(0,0,0,.06)
+}
+.topbar-inner{
+  max-width:1500px;margin:auto;padding:10px 24px;display:flex;align-items:center;
+  justify-content:space-between;gap:22px
+}
+.brand img{display:block;width:250px;max-width:38vw;height:78px;object-fit:contain;object-position:left center}
+.nav{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.nav a{
+  text-decoration:none;color:var(--verde-escuro);font-weight:700;padding:12px 16px;
+  border:1px solid transparent;border-radius:10px;min-height:46px;display:flex;align-items:center
+}
+.nav a:hover{background:var(--verde-claro)}
+.nav a.active{background:var(--verde);color:#fff;box-shadow:0 4px 12px rgba(18,167,157,.25)}
+.page{max-width:1500px;margin:0 auto;padding:26px 24px 40px}
+.page-title{margin-bottom:20px}
+.page-title h1{margin:0 0 6px;color:var(--verde-escuro);font-size:clamp(1.65rem,3vw,2.25rem)}
+.page-title p{margin:0;color:var(--muted);font-size:1.02rem}
+.card{background:var(--branco);border:1px solid var(--borda);border-radius:16px;box-shadow:var(--sombra);padding:22px;margin-bottom:22px}
+.card-title{margin:0 0 18px;color:var(--verde-escuro);font-size:1.3rem}
+.form-grid{display:grid;grid-template-columns:140px minmax(260px,1.8fr) 130px 130px 130px;gap:14px;align-items:end}
+.field label{display:block;margin-bottom:7px;font-weight:700;color:var(--texto)}
+.field input{
+  width:100%;height:52px;padding:0 13px;border:1.5px solid #bfcbd0;border-radius:10px;
+  background:#fff;color:var(--texto);outline:none
+}
+.field input:focus{border-color:var(--verde);box-shadow:0 0 0 3px rgba(18,167,157,.15)}
+.field input:disabled{background:#eef3f4;color:#53626d}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.btn{border:0;border-radius:10px;min-height:50px;padding:0 20px;font-weight:800;cursor:pointer;transition:.15s}
+.btn:hover{transform:translateY(-1px);filter:brightness(.97)}
+.btn-primary{background:var(--verde);color:#fff}
+.btn-secondary{background:var(--dourado-claro);color:#7d6229;border:1px solid var(--dourado)}
+.btn-danger{background:#fff1f1;color:var(--perigo);border:1px solid #e87575}
+.btn-small{min-height:38px;padding:0 13px;border-radius:8px}
+.message{min-height:22px;margin-top:14px;font-weight:700}
+.message.success{color:var(--sucesso)}
+.message.error{color:var(--perigo)}
+.table-wrap{overflow:auto;border:1px solid var(--borda);border-radius:12px}
+table{width:100%;border-collapse:separate;border-spacing:0;min-width:950px}
+th{position:sticky;top:0;background:var(--verde-escuro);color:#fff;padding:13px 10px;text-align:center;white-space:nowrap}
+td{padding:12px 10px;border-bottom:1px solid #e3eaed;text-align:center;background:#fff}
+tbody tr:nth-child(even) td{background:#f8fbfb}
+tbody tr:hover td{filter:brightness(.985)}
+.status{font-weight:800;color:#fff;border-radius:8px;padding:8px 10px;display:inline-block;min-width:145px}
+.status-blue{background:var(--azul)}
+.status-green{background:var(--sucesso)}
+.status-red{background:var(--perigo)}
+.summary{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.metric{background:var(--verde-claro);border:1px solid #bde7e3;border-radius:12px;padding:12px 16px;min-width:170px}
+.metric strong{display:block;color:var(--verde-escuro);font-size:1.45rem}
+.metric span{color:var(--muted);font-size:.9rem}
+.footer{border-top:1px solid var(--borda);background:#fff;padding:18px 24px;text-align:center;color:var(--muted)}
+@media(max-width:1100px){
+  .form-grid{grid-template-columns:repeat(3,1fr)}
+  .field.description{grid-column:span 2}
+}
+@media(max-width:760px){
+  .topbar-inner{padding:8px 12px;align-items:flex-start;flex-direction:column}
+  .brand img{width:210px;max-width:72vw;height:60px}
+  .nav{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .nav a{justify-content:center;text-align:center;padding:10px 6px;font-size:.86rem;min-height:44px}
+  .page{padding:18px 12px 28px}
+  .card{padding:16px;border-radius:13px}
+  .form-grid{grid-template-columns:1fr 1fr}
+  .field.description{grid-column:1/-1}
+  .actions .btn{flex:1 1 180px}
+}
+@media(max-width:520px){
+  .form-grid{grid-template-columns:1fr}
+  .field.description{grid-column:auto}
+  .nav a{font-size:.78rem}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="producao.html" aria-label="Cerênnia">
+      <img src="logo_cerennia.png" alt="Cerênnia">
+    </a>
+    
+  </div>
+</header>
+
+<main class="page">
+  <div class="page-title"><h1>Registro de Produção</h1><p>Informe os dados para iniciar o congelamento do produto.</p></div>
+  <section class="card">
+    <h2 class="card-title">Dados da produção</h2>
+    <div class="form-grid">
+      <div class="field"><label for="codigo">Código</label><input id="codigo" type="text" autocomplete="off"></div>
+      <div class="field description"><label for="descricao">Descrição</label><input id="descricao" type="text" disabled></div>
+      <div class="field"><label for="tempo">Tempo (min)</label><input id="tempo" type="number" disabled></div>
+      <div class="field"><label for="torre">Torre</label><input id="torre" type="text" autocomplete="off"></div>
+      <div class="field"><label for="tunel">Túnel</label><input id="tunel" type="text" autocomplete="off"></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" onclick="registrarProducao()">Registrar produção</button>
+      <button class="btn btn-secondary" onclick="limparFormulario()">Limpar campos</button>
+    </div>
+    <div id="mensagemRegistro" class="message"></div>
+  </section>
+
+  <section class="card">
+    <h2 class="card-title">Produtos em congelamento</h2>
+    <div class="summary">
+      <div class="metric"><strong id="totalAtivos">0</strong><span>Registros ativos</span></div>
+      <div class="metric"><strong id="totalProntos">0</strong><span>Prontos para retirada</span></div>
+      <div class="metric"><strong id="totalAtrasados">0</strong><span>Atrasados</span></div>
+    </div>
+    <div class="table-wrap">
+      <table id="painelProdutos">
+        <thead><tr><th>Código</th><th>Descrição</th><th>Tempo</th><th>Torre</th><th>Túnel</th><th>Entrada</th><th>Saída prevista</th><th>Status</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer class="footer">Sistema de Gestão de Produção e Congelamento — Cerênnia</footer>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDy2UyfAfhiuCBwlfZyXrSH42Gipinnhz0",
+  authDomain: "tunel-2d6a7.firebaseapp.com",
+  databaseURL: "https://tunel-2d6a7-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "tunel-2d6a7",
+  storageBucket: "tunel-2d6a7.firebasestorage.app",
+  messagingSenderId: "297782735849",
+  appId: "1:297782735849:web:5969bbfa1b75d37ccf1178"
+};
+// IMPORTANTE: a tela precisa funcionar mesmo quando o aparelho abre o HTML localmente
+// e o Firebase demora/falha ao carregar. Por isso a inicialização é protegida.
+let db = null;
+let auth = null;
+let firebaseDisponivel = false;
+
+function prepararFirebase(){
+  try {
+    if (typeof window.firebase === 'undefined') {
+      console.warn('Bibliotecas do Firebase não carregaram neste aparelho. A base local continuará funcionando.');
+      return false;
+    }
+    if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    auth = firebase.auth();
+    firebaseDisponivel = true;
+    return true;
+  } catch (e) {
+    console.error('Falha ao inicializar Firebase:', e);
+    return false;
+  }
+}
+
+async function iniciarFirebase(){
+  if (!firebaseDisponivel && !prepararFirebase()) return false;
+  try {
+    if (!auth.currentUser) await auth.signInAnonymously();
+    console.log('Firebase conectado com autenticação anônima.');
+    return true;
+  } catch (e) {
+    console.error('Falha ao autenticar no Firebase:', e);
+    return false;
+  }
+}
+const PRODUTOS_BASE_TEMPO = {"2":{"nome":"MASSA PAO DE SAL CONG RAPIDA 5 KG","tempo":120},"3":{"nome":"MASSA PAO DE SAL CONG LENTA 5 KG","tempo":120},"4":{"nome":"MASSA PAO DE SAL CONG ULTRALENTA 5KG","tempo":120},"5":{"nome":"MASSA PAO DE SAL MINI RAPIDA 5KG","tempo":120},"6":{"nome":"MASSA PAO DE SAL MINI LENTA 5 KG","tempo":120},"7":{"nome":"MASSA PANHOCA RAPIDA 5KG","tempo":120},"8":{"nome":"MASSA PANHOCA LENTA 5KG","tempo":120},"9":{"nome":"MASSA BAGUETE RAPIDA 5KG","tempo":120},"10":{"nome":"MASSA BAGUETE LENTA 5KG","tempo":120},"11":{"nome":"MASSA BAGUETINHA RAPIDA 5KG","tempo":120},"12":{"nome":"MASSA BAGUETINHA LENTA 5KG","tempo":120},"13":{"nome":"MASSA PAO COM FIBRAS RAPIDA 3KG","tempo":120},"14":{"nome":"MASSA BAGUETE RAPIDA SUB 35X200GR","tempo":120},"17":{"nome":"MASSA BAGUETE COM FIBRAS RAPIDA 7KG","tempo":120},"18":{"nome":"MASSA PAO CARACOL 3KG","tempo":160},"19":{"nome":"MASSA PAO DE HAMBURGUER 3KG","tempo":180},"20":{"nome":"MASSA PAO HOT DOG 3KG","tempo":160},"21":{"nome":"MASSA PAO MINI HOT DOG 3KG","tempo":160},"22":{"nome":"MASSA PAO DOCE LISO 3KG","tempo":180},"23":{"nome":"MASSA PAO FERRADURA 3KG","tempo":160},"24":{"nome":"MASSA PAO HAMBURGAO 3KG","tempo":160},"25":{"nome":"MASSA PAO NOZINHO 3KG","tempo":160},"26":{"nome":"MASSA PAO TRANCA 3KG","tempo":160},"28":{"nome":"MASSA BROINHA DE CANJICA 2KG","tempo":40},"29":{"nome":"MASSA BROINHA TEMPERADA 3KG","tempo":40},"31":{"nome":"MASSA PAO SOVADO 4KG","tempo":160},"32":{"nome":"MASSA PAO SOVADINHO 3KG","tempo":160},"33":{"nome":"MASSA PAO DE OVOS 3KG","tempo":160},"34":{"nome":"MASSA PAO DE CEBOLA 3KG","tempo":160},"35":{"nome":"MASSA PAO DE BATATA 3KG","tempo":160},"37":{"nome":"MASSA PAO RAJADINHO 3KG","tempo":160},"38":{"nome":"MASSA PAO DE MILHO 3KG","tempo":160},"39":{"nome":"MASSA PAO DE CENOURA 3KG","tempo":160},"40":{"nome":"MASSA PAO SUICO 3KG","tempo":180},"41":{"nome":"MASSA PAO TIGRE 3KG","tempo":160},"42":{"nome":"MASSA PAO PETROPOLIS 3KG","tempo":160},"43":{"nome":"MASSA PAO DE LEITE 3KG","tempo":160},"45":{"nome":"MASSA PAO BISNAGUINHA DE LEITE 3KG","tempo":160},"46":{"nome":"MASSA PANHOCA DE MILHO 3KG","tempo":160},"47":{"nome":"MASSA PANHOQUINHA DE MILHO 3KG","tempo":160},"49":{"nome":"MASSA ROSCA DOCE 3,5KG","tempo":160},"50":{"nome":"MASSA ROSCA RAINHA 3,25KG","tempo":160},"51":{"nome":"MASSA ROSCA INVERTIDA 3,25KG","tempo":160},"52":{"nome":"MASSA ROSCA ROMEU E JULIETA 3,25KG","tempo":160},"53":{"nome":"MASSA ROSCA DE LEITE 3KG","tempo":160},"54":{"nome":"MASSA ROSCA DE BRIOCHE 3KG","tempo":160},"56":{"nome":"MASSA ROSQUINHA DE BRIOCHE 3KG","tempo":160},"57":{"nome":"MASSA ROSQUINHA DE LARANJA 3KG","tempo":160},"58":{"nome":"MASSA PAO DE QUEIJO TRAD 3KG","tempo":160},"68":{"nome":"MASSA PAO DE QUEIJO LANCHE 3KG","tempo":160},"69":{"nome":"MASSA PAO DE QUEIJO COM BACON 3KG","tempo":160},"75":{"nome":"MASSA PAO DE QUEIJO COM FRANGO 3KG","tempo":160},"78":{"nome":"MASSA PAO DE QUEIJO COM GOIABADA 3KG","tempo":160},"81":{"nome":"MASSA PALITO DE QUEIJO 3KG","tempo":160},"83":{"nome":"MASSA BISCOITO TRES QUEIJOS 3KG","tempo":160},"84":{"nome":"MASSA BISCOITO DE PROVOLONE 3KG","tempo":160},"85":{"nome":"MASSA DE PANETONE 8 UNIDADES","tempo":160},"86":{"nome":"MASSA DE CHOCOTONE 8 UNIDADES","tempo":160},"87":{"nome":"MASSA PALITO TEMPERADO 3KG","tempo":160},"111":{"nome":"MASSA BOLO DE NEUTRO 10X1","tempo":180},"112":{"nome":"MASSA BOLO DE COCO 10X1","tempo":180},"113":{"nome":"MASSA BOLO DE LARANJA 10X1","tempo":180},"114":{"nome":"MASSA BOLO DE LIMAO 10X1","tempo":180},"115":{"nome":"MASSA BOLO DE MILHO 10X1","tempo":180},"116":{"nome":"MASSA BOLO DE FORMIGUEIRO 10X1","tempo":180},"117":{"nome":"MASSA BOLO DE FUBA 10X1","tempo":180},"118":{"nome":"MASSA BOLO DE BAUNILHA 10X1","tempo":180},"119":{"nome":"MASSA BOLO DE ABACAXI 10X1","tempo":180},"120":{"nome":"MASSA BOLO DE CHOCOLATE 10X1","tempo":180},"121":{"nome":"MASSA BOLO DE CACAROLA 10X1","tempo":180},"122":{"nome":"MASSA BOLO DE CENOURA 10X1","tempo":180},"123":{"nome":"MASSA BOLO DE CANELA 10X1","tempo":180},"126":{"nome":"MASSA BOLO CREM MANDIOCA 10X1","tempo":180},"127":{"nome":"MASSA BOLO CREM MILHO 10X1","tempo":180},"128":{"nome":"MASSA BOLO CREM LIMAO 10X1","tempo":180},"129":{"nome":"MASSA BOLO CREM BANANA 10X1","tempo":180},"130":{"nome":"MASSA BOLO CREM FRUTAS VERMELHAS 10X1","tempo":180},"131":{"nome":"MASSA BOLO CREM BRIGADEIRO 10X1","tempo":180},"132":{"nome":"MASSA BOLO CREM MARACUJA 10X1","tempo":180},"133":{"nome":"MASSA BOLO CREM AMENDOIM 10X1","tempo":180},"135":{"nome":"MASSA BISCOITO DE POLVILHO COM QUEIJO CAIXA 10X1","tempo":50},"140":{"nome":"MASSA BROA CASEIRA 10X1","tempo":180},"146":{"nome":"MASSA MINI PAO COM FIBRAS 3KG","tempo":160},"147":{"nome":"MASSA DOG ALEMAO 3KG","tempo":120},"148":{"nome":"MASSA ENROLADINHO DE FRANGO 3KG","tempo":120},"149":{"nome":"MASSA ENROLADINHO DE SALSICHA 3KG","tempo":120},"150":{"nome":"MASSA ENROLADINHO NAPOLITANO 3KG","tempo":120},"153":{"nome":"MASSA HAMBURGUER RECHEADO 10UNID","tempo":120},"154":{"nome":"MASSA JOELHO DE MOCA 3KG","tempo":120},"155":{"nome":"MASSA PAO MINEIRINHO RECHEADO 3KG","tempo":120},"156":{"nome":"MASSA PAO DE OVOS COM CHOCOLATE 3KG","tempo":180},"1028":{"nome":"MASSA BOLO DE IOGURTE 10X1","tempo":180},"1137":{"nome":"MASSA COOKIES BAUNILHA CX 3X3KG","tempo":180},"1138":{"nome":"MASSA COOKIES CHOCOLATE CX 3X3KG","tempo":180},"1196":{"nome":"MASSA CONGELADA DE FILAO DE LEITE 2,5KG","tempo":160},"1197":{"nome":"MASSA CONGELADA BISNAGUINHA 2,5 KG","tempo":160},"1198":{"nome":"MASSA CONGELADA PAO BENGALA 2,5 KG","tempo":160},"1199":{"nome":"MASSA CONGELADA PAO TATUZAO 2,5 KG","tempo":160},"1200":{"nome":"MASSA CONGELADA PAO TATU 2,5 KG","tempo":160},"1201":{"nome":"MASSA CONGELADA ROSCA CARACOL 2,5 KG","tempo":160},"1202":{"nome":"MASSA CONGELADA ROSCA TRANCADA GRANDE 2,5 KG","tempo":160},"1203":{"nome":"MASSA CONGELADA PAO DE MILHO 2,5 KG","tempo":160},"1204":{"nome":"MASSA CONGELADA PAO DE CEBOLA 2,5 KG","tempo":160},"1205":{"nome":"MASSA CONGELADA PAO DE BATATA 2,5 KG","tempo":160},"1206":{"nome":"MASSA CONGELADA PAO DA FAZENDA 2,5 KG","tempo":160},"1207":{"nome":"MASSA CONGELADA PAO HOT DOG 2,5 KG","tempo":160},"1208":{"nome":"MASSA CONGELADA PAO DE HAMBURGUER 2,5 KG","tempo":160},"1209":{"nome":"MASSA CONGELADA PAO FORROZINHO COM CREME E CHOCOLATE 2,5KG","tempo":160},"1210":{"nome":"MASSA CONGELADA PAO FORROZINHO COM CREME E COCO 2,5KG","tempo":160},"1231":{"nome":"MASSA CONGELADA DE ROSCA LISA 5KG","tempo":160},"1234":{"nome":"MASSA CONGELADA BAGUETE RAPIDA UP 5KG","tempo":160},"1235":{"nome":"MASSA CONGELADA MINI BAGUETE RAPIDA UP 5 KG","tempo":160},"1236":{"nome":"MASSA CONGELADA MINI PAO FRANCES RAPIDA UP 5KG","tempo":160}};
+const PRODUTOS_BASE_VERSAO = 'TEMPO_2026_08_17_V1';
+async function garantirProdutosBase(){
+  try{
+    const versaoSnap = await db.ref('_meta/produtosBaseVersao').once('value');
+    if(versaoSnap.val() === PRODUTOS_BASE_VERSAO) return;
+    const rootSnap = await db.ref().once('value');
+    const atual = rootSnap.val() || {};
+    const updates = {};
+    Object.entries(PRODUTOS_BASE_TEMPO).forEach(([codigo,item])=>{
+      const existente = atual[codigo];
+      if(!existente || typeof existente !== 'object' || !('nome' in existente) || !('tempo' in existente)){
+        updates[codigo] = item;
+      }
+    });
+    updates['_meta/produtosBaseVersao'] = PRODUTOS_BASE_VERSAO;
+    await db.ref().update(updates);
+    console.log('Produtos base restaurados:', Object.keys(updates).length - 1);
+  }catch(e){
+    console.warn('Não foi possível restaurar automaticamente os produtos base no Firebase.', e);
+  }
+}
+
+let painel={};
+
+function msg(texto,tipo='success'){
+  const el=document.getElementById('mensagemRegistro');
+  el.textContent=texto; el.className='message '+tipo;
+}
+async function buscarProduto(){
+  const campoCodigo=document.getElementById('codigo');
+  const codigo=campoCodigo.value.trim().replace(/^0+(?=\d)/,'');
+  if(!codigo) return;
+  campoCodigo.value=codigo;
+
+  // Resposta imediata pela cópia de segurança local. Assim a tela de Produção
+  // continua puxando descrição/tempo mesmo enquanto o Firebase autentica.
+  let data=PRODUTOS_BASE_TEMPO[codigo] || null;
+  if(data){
+    document.getElementById('descricao').value=data.nome||'';
+    document.getElementById('tempo').value=data.tempo||'';
+    msg('');
+  }
+
+  // Em seguida consulta o Firebase, que é a fonte principal e pode conter
+  // produtos novos/alterados depois da criação desta versão.
+  try{
+    if(!await iniciarFirebase()) { if(!data) msg('Produto não está na base local e o Firebase está indisponível.','error'); return; }
+    const snapshot=await db.ref(codigo).once('value');
+    const remoto=snapshot.val();
+    if(remoto && typeof remoto==='object' && 'nome' in remoto && 'tempo' in remoto){
+      data=remoto;
+      document.getElementById('descricao').value=remoto.nome||'';
+      document.getElementById('tempo').value=remoto.tempo||'';
+      msg('');
+    } else if(!data){
+      document.getElementById('descricao').value='';
+      document.getElementById('tempo').value='';
+      msg('Produto não encontrado. Cadastre-o na tela Produtos.','error');
+    }
+  }catch(e){
+    console.error(e);
+    if(!data) msg('Não foi possível consultar este produto no Firebase.','error');
+  }
+}
+function limparFormulario(){
+  ['codigo','descricao','tempo','torre','tunel'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('codigo').focus();
+  msg('');
+}
+async function registrarProducao(){
+  const codigo=document.getElementById('codigo').value.trim();
+  const descricao=document.getElementById('descricao').value.trim();
+  const tempo=Number(document.getElementById('tempo').value);
+  const torre=document.getElementById('torre').value.trim();
+  const tunel=document.getElementById('tunel').value.trim();
+  if(!codigo||!descricao||!tempo||!torre||!tunel){
+    msg('Preencha código, torre e túnel e confirme se o produto foi localizado.','error'); return;
+  }
+  try{
+    // Em qualquer aparelho, garante a autenticação ANTES de gravar no Firebase.
+    if(!await iniciarFirebase()) { msg('Sem conexão com o Firebase. Não foi possível enviar para a outra tela.','error'); return; }
+    await db.ref('painel').push({codigo,descricao,tempo,torre,tunel,entrada:new Date().toISOString()});
+    msg('Produção registrada e enviada para todas as telas!'); limparFormulario();
+  }catch(e){console.error(e);msg('Não foi possível enviar ao Firebase. Verifique a internet e recarregue a tela.','error')}
+}
+function statusItem(item){
+  const entrada=new Date(item.entrada);
+  const congelamento=Number(item.tempo)*60000;
+  const diff=Date.now()-entrada.getTime();
+  if(diff>=congelamento+600000) return ['status-red','Atrasado'];
+  if(diff>=congelamento) return ['status-green','Pronto para retirar'];
+  return ['status-blue','Congelando'];
+}
+function renderizar(){
+  const tbody=document.querySelector('#painelProdutos tbody'); tbody.innerHTML='';
+  let prontos=0,atrasados=0;
+  Object.entries(painel).sort((a,b)=>new Date(a[1].entrada)-new Date(b[1].entrada)).forEach(([key,item])=>{
+    const entrada=new Date(item.entrada);
+    const saida=new Date(entrada.getTime()+Number(item.tempo)*60000);
+    const [classe,texto]=statusItem(item);
+    if(classe==='status-green') prontos++; if(classe==='status-red') atrasados++;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${item.codigo||''}</td><td>${item.descricao||''}</td><td>${item.tempo||''} min</td><td>${item.torre||''}</td><td>${item.tunel||''}</td><td>${entrada.toLocaleString('pt-BR')}</td><td>${saida.toLocaleString('pt-BR')}</td><td><span class="status ${classe}">${texto}</span></td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('totalAtivos').textContent=Object.keys(painel).length;
+  document.getElementById('totalProntos').textContent=prontos;
+  document.getElementById('totalAtrasados').textContent=atrasados;
+}
+async function retirarProduto(key){
+  if(!confirm('Confirmar retirada deste produto?')) return;
+  if(!await iniciarFirebase()){msg('Sem conexão com o Firebase.','error');return}
+  await db.ref('painel/'+key).remove();
+}
+iniciarFirebase().then(ok=>{
+  if(!ok){ msg('Base local de produtos carregada. Firebase indisponível neste aparelho.','error'); return; }
+  garantirProdutosBase();
+  db.ref('painel').on('value',s=>{painel=s.val()||{};renderizar()},e=>{console.error('Erro de sincronização:',e);msg('Sem sincronização com o Firebase. Verifique a internet.','error')});
+});
+setInterval(renderizar,30000);
+document.getElementById('codigo').addEventListener('blur',buscarProduto);
+document.getElementById('torre').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('tunel').focus()});
+document.getElementById('tunel').addEventListener('keydown',e=>{if(e.key==='Enter')registrarProducao()});
+document.getElementById('codigo').addEventListener('input',()=>{
+  const c=document.getElementById('codigo').value.trim().replace(/^0+(?=\d)/,'');
+  if(PRODUTOS_BASE_TEMPO[c]){
+    document.getElementById('descricao').value=PRODUTOS_BASE_TEMPO[c].nome||'';
+    document.getElementById('tempo').value=PRODUTOS_BASE_TEMPO[c].tempo||'';
+  }
+});
+document.getElementById('codigo').addEventListener('keydown',async e=>{
+  if(e.key==='Enter'){ e.preventDefault(); await buscarProduto(); document.getElementById('torre').focus(); }
+});
+document.getElementById('codigo').focus();
+</script>
+</body></html>
